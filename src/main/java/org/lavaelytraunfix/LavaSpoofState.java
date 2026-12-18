@@ -42,7 +42,6 @@ public final class LavaSpoofState {
     public static boolean wasJumping = false;
     public static boolean jumpDownThisTick = false;
     public static boolean jumpPressedThisTick = false;
-    public static boolean openConfigNextTick = false;
 
     public static boolean sendingInternalPacket = false;
     public static boolean sendingInternalUseItem = false;

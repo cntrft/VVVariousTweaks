@@ -16,7 +16,6 @@ import org.lavaelytraunfix.BedrockBreaker;
 import org.lavaelytraunfix.BlinkState;
 import org.lavaelytraunfix.CrystalAura;
 import org.lavaelytraunfix.FireworkHyperSpeed;
-import org.lavaelytraunfix.FreeCameraState;
 import org.lavaelytraunfix.GhostBlockFixer;
 import org.lavaelytraunfix.GrimModules;
 import org.lavaelytraunfix.KillAura;
@@ -54,11 +53,11 @@ import java.util.stream.Stream;
 /**
  * Менеджер пользовательских профилей VVVariousTweaks.
  * Сохраняет и загружает состояние всех включённых модулей и их настроек в отдельные файлы
- * (не затрагивая раскладку ClickGUI, список друзей и назначенные бинды).
+ * (не затрагивая список друзей и назначенные бинды).
  */
 public final class ProfileManager {
     private static final Path PROFILES_DIR =
-            FabricLoader.getInstance().getConfigDir().resolve("vvvarioustweaks_profiles");
+            FabricLoader.getInstance().getConfigDir().resolve("vvvarioustweaks_prep_profiles");
 
     private ProfileManager() {}
 
@@ -153,7 +152,6 @@ public final class ProfileManager {
         AirFreezeState.disable();
         BedrockBreaker.reset();
         LavaSpoofState.reset();
-        FreeCameraState.reset();
         KillAura.reset();
         CrystalAura.reset();
         Surround.reset();

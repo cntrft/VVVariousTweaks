@@ -1,27 +1,16 @@
 package org.lavaelytraunfix.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.lavaelytraunfix.BetterTooltips;
 import org.lavaelytraunfix.UtilityModules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.List;
-
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
-
-    @ModifyReturnValue(method = "getTooltipLines", at = @At("RETURN"), require = 0)
-    private List<Component> appendBetterTooltipLines(List<Component> original) {
-        BetterTooltips.appendExtraTooltipLines((ItemStack) (Object) this, original);
-        return original;
-    }
 
     @Inject(method = "finishUsingItem", at = @At("HEAD"), require = 0)
     private void onFinishUsingItem(Level level, LivingEntity entity, CallbackInfoReturnable<ItemStack> cir) {

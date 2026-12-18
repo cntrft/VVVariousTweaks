@@ -4,10 +4,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.lavaelytraunfix.FreeCameraState;
 import org.lavaelytraunfix.GrimModules;
 import org.lavaelytraunfix.LavaSpoofState;
 import org.lavaelytraunfix.ModConfig;
@@ -26,14 +24,6 @@ public abstract class EntityMixin {
     private void spoofWaterForRiptide(CallbackInfoReturnable<Boolean> cir) {
         if (LavaSpoofState.spoofInWaterForRiptide && (Object) this instanceof LocalPlayer) {
             cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
-    private void redirectThirdPersonCameraTurn(double yRot, double xRot, CallbackInfo ci) {
-        if ((Object) this instanceof LocalPlayer player && FreeCameraState.isActiveFor(player)) {
-            FreeCameraState.onMouseTurn(player, yRot, xRot);
-            ci.cancel();
         }
     }
 
@@ -72,51 +62,6 @@ public abstract class EntityMixin {
         }
     }
 
-    @Inject(method = "isDiscrete", at = @At("HEAD"), cancellable = true)
-    private void showSneakingPlayerNametag(CallbackInfoReturnable<Boolean> cir) {
-        if (ModConfig.playerNamesEnabled
-                && (Object) this instanceof Player
-                && !((Object) this instanceof LocalPlayer)) {
-            cir.setReturnValue(false);
-        }
-    }
-
-    @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
-    private void applyPlayerSpectralGlow(CallbackInfoReturnable<Boolean> cir) {
-        if (ModConfig.playerGlowEnabled
-                && (Object) this instanceof Player player
-                && !(player instanceof LocalPlayer)
-                && !player.isSpectator()) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(method = "getTeamColor", at = @At("HEAD"), cancellable = true)
-    private void applyCustomPlayerGlowColor(CallbackInfoReturnable<Integer> cir) {
-        if (ModConfig.playerGlowEnabled
-                && (Object) this instanceof Player player
-                && !(player instanceof LocalPlayer)
-                && !player.isSpectator()) {
-            if (ModConfig.isFriend(player.getScoreboardName())) {
-                cir.setReturnValue(0x00FFFF);
-                return;
-            }
-            int color = ModConfig.getGlowColorRgb();
-            if (color >= 0) {
-                cir.setReturnValue(color);
-            }
-        }
-    }
-
-    @Inject(method = "shouldRenderAtSqrDistance", at = @At("HEAD"), cancellable = true)
-    private void extendPlayerRenderDistance(double distance, CallbackInfoReturnable<Boolean> cir) {
-        if ((ModConfig.playerNamesEnabled || ModConfig.playerGlowEnabled || ModConfig.playerTracersEnabled)
-                && (Object) this instanceof Player
-                && !((Object) this instanceof LocalPlayer)) {
-            cir.setReturnValue(true);
-        }
-    }
-
     @WrapOperation(
             method = "moveRelative",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getYRot()F"),
@@ -149,18 +94,6 @@ public abstract class EntityMixin {
             if (rx != 0.0 || rz != 0.0) {
                 result = new Vec3(rx * 0.98, result.y, rz * 0.98);
             }
-        }
-
-        // Если активен MoveFix, KeyboardInputMixin уже учёл направление FreeCamera
-        if (!RotationManager.isMoveFixActive(player)
-                && FreeCameraState.isCameraRelativeMove(player)
-                && (result.x * result.x + result.z * result.z >= 1.0e-6)) {
-            double rad = Math.toRadians(FreeCameraState.camYaw - player.getYRot());
-            double sin = Math.sin(rad);
-            double cos = Math.cos(rad);
-            double newX = result.x * cos - result.z * sin;
-            double newZ = result.z * cos + result.x * sin;
-            result = new Vec3(newX, result.y, newZ);
         }
 
         return result;

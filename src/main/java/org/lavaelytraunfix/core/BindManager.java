@@ -16,7 +16,6 @@ import org.lavaelytraunfix.BlinkState;
 import org.lavaelytraunfix.ChatCommands;
 import org.lavaelytraunfix.CrystalAura;
 import org.lavaelytraunfix.FireworkHyperSpeed;
-import org.lavaelytraunfix.FreeCameraState;
 import org.lavaelytraunfix.GhostBlockFixer;
 import org.lavaelytraunfix.KillAura;
 import org.lavaelytraunfix.ModConfig;
@@ -37,7 +36,6 @@ import org.lavaelytraunfix.StriderPigFly;
 import org.lavaelytraunfix.TacticalTrap;
 import org.lavaelytraunfix.TriggerBot;
 import org.lavaelytraunfix.UtilityModules;
-import org.lavaelytraunfix.gui.GuiDraw;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,18 +55,12 @@ import java.util.function.BooleanSupplier;
  */
 public final class BindManager {
     public static final int UNBOUND = 0;
-    public static final int POLL_NONE = 0;
-    public static final int POLL_CLEAR = Integer.MIN_VALUE;
-    public static final int POLL_CANCEL = Integer.MIN_VALUE + 1;
 
     private static final Map<String, Integer> BINDS = new LinkedHashMap<>();
     private static final java.util.Set<String> HOLD_BINDS = new java.util.LinkedHashSet<>();
     private static final Map<String, ModuleBind> REGISTRY = new LinkedHashMap<>();
     private static final Map<Integer, Boolean> INGAME_WAS_DOWN = new HashMap<>();
     private static boolean registryInitialized = false;
-
-    private static volatile boolean listening = false;
-    private static volatile int capturedListenResult = POLL_NONE;
 
     private static final Map<String, String> KEY_ALIASES = new HashMap<>();
     static {
@@ -114,9 +106,9 @@ public final class BindManager {
 
     public static boolean isCodeDown(int code) {
         if (code == UNBOUND) return false;
-        if (code > 0) return GuiDraw.isKeyDown(code);
+        if (code > 0) return InputState.isKeyDown(code);
         int btn = -code - 1;
-        return btn >= 2 && GuiDraw.isMouseDown(btn);
+        return btn >= 2 && InputState.isMouseDown(btn);
     }
 
     public static String formatKey(int code) {
@@ -196,6 +188,8 @@ public final class BindManager {
     public static void setBindRaw(String id, int code) {
         if (id == null || id.isBlank()) return;
         String key = id.trim().toLowerCase(Locale.ROOT);
+        ensureRegistry();
+        if (!REGISTRY.containsKey(key)) return;
         if (code == UNBOUND) {
             BINDS.remove(key);
         } else {
@@ -220,6 +214,8 @@ public final class BindManager {
     public static void setHoldModeRaw(String id, boolean hold) {
         if (id == null || id.isBlank()) return;
         String key = id.trim().toLowerCase(Locale.ROOT);
+        ensureRegistry();
+        if (!REGISTRY.containsKey(key)) return;
         if (hold) HOLD_BINDS.add(key);
         else HOLD_BINDS.remove(key);
     }
@@ -242,60 +238,6 @@ public final class BindManager {
         BINDS.clear();
         HOLD_BINDS.clear();
         ModConfig.save();
-    }
-
-    // === Слушатель клавиш для ClickGUI (через KeyboardHandlerMixin и MouseHandlerMixin) ===
-
-    public static void beginListening() {
-        capturedListenResult = POLL_NONE;
-        listening = true;
-    }
-
-    public static void stopListening() {
-        listening = false;
-        capturedListenResult = POLL_NONE;
-    }
-
-    public static void onKeyPress(InputConstants.Key key, int action) {
-        if (!listening || action != InputConstants.PRESS || key == null || key.equals(InputConstants.UNKNOWN)) {
-            return;
-        }
-        int val = key.getValue();
-        String name = key.getName();
-        if (val == InputConstants.KEY_ESCAPE) {
-            capturedListenResult = POLL_CANCEL;
-            listening = false;
-            return;
-        }
-        if (val == InputConstants.KEY_BACKSPACE || "key.keyboard.delete".equals(name)) {
-            capturedListenResult = POLL_CLEAR;
-            listening = false;
-            return;
-        }
-        if (val > 0) {
-            capturedListenResult = val;
-            listening = false;
-        }
-    }
-
-    public static void onMouseButton(int button, int action) {
-        if (!listening || action != InputConstants.PRESS) {
-            return;
-        }
-        // ЛКМ и ПКМ оставляем для управления ClickGUI; MMB/MB4/MB5..MB8 можно биндить!
-        if (button >= InputConstants.MOUSE_BUTTON_MIDDLE) {
-            capturedListenResult = encodeMouse(button);
-            listening = false;
-        }
-    }
-
-    public static int pollListeningKey() {
-        int res = capturedListenResult;
-        if (res != POLL_NONE) {
-            capturedListenResult = POLL_NONE;
-            listening = false;
-        }
-        return res;
     }
 
     private static boolean isRiskyBlocked() {
@@ -482,38 +424,6 @@ public final class BindManager {
         reg("noslip", "Нет скольжения", () -> false, () -> ModConfig.noSlipEnabled,
                 () -> ModConfig.noSlipEnabled = !ModConfig.noSlipEnabled, false, false);
 
-        // Визуал
-        reg("clickgui", "ClickGUI", () -> false, () -> false, () -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.gui != null && mc.gui.screen() == null) {
-                mc.gui.setScreen(new org.lavaelytraunfix.ConfigScreen(null));
-            }
-        }, true, true);
-        reg("freecam3p", "3-е лицо (своб.)", () -> false, () -> ModConfig.freeThirdPersonEnabled, () -> {
-            ModConfig.freeThirdPersonEnabled = !ModConfig.freeThirdPersonEnabled;
-            if (!ModConfig.freeThirdPersonEnabled) FreeCameraState.reset();
-        }, false, false);
-        reg("skipfrontf5", "Без 2-го F5", () -> false, () -> ModConfig.skipFrontThirdPersonEnabled,
-                () -> ModConfig.skipFrontThirdPersonEnabled = !ModConfig.skipFrontThirdPersonEnabled, false, false);
-        reg("nametags", "Имена игроков", () -> false, () -> ModConfig.playerNamesEnabled,
-                () -> ModConfig.playerNamesEnabled = !ModConfig.playerNamesEnabled, false, false);
-        reg("playerglow", "Подсветка игр.", () -> false, () -> ModConfig.playerGlowEnabled,
-                () -> ModConfig.playerGlowEnabled = !ModConfig.playerGlowEnabled, false, false);
-        reg("tracers", "Трейсеры игр.", () -> false, () -> ModConfig.playerTracersEnabled,
-                () -> ModConfig.playerTracersEnabled = !ModConfig.playerTracersEnabled, false, false);
-        reg("hud", "Инфо-HUD", () -> false, () -> ModConfig.hudEnabled,
-                () -> ModConfig.hudEnabled = !ModConfig.hudEnabled, false, false);
-        reg("arraylist", "ArrayList", () -> false, () -> ModConfig.arrayListEnabled,
-                () -> ModConfig.arrayListEnabled = !ModConfig.arrayListEnabled, false, false);
-        reg("fullbright", "Fullbright", () -> false, () -> ModConfig.fullbrightEnabled,
-                () -> ModConfig.fullbrightEnabled = !ModConfig.fullbrightEnabled, false, false);
-        reg("zoom", "Zoom", () -> false, () -> ModConfig.zoomEnabled,
-                () -> ModConfig.zoomEnabled = !ModConfig.zoomEnabled, false, false);
-        reg("norender", "NoRender", () -> false, () -> ModConfig.noRenderEnabled,
-                () -> ModConfig.noRenderEnabled = !ModConfig.noRenderEnabled, false, false);
-        reg("bettertooltips", "BetterTooltips", () -> false, () -> ModConfig.betterTooltipsEnabled,
-                () -> ModConfig.betterTooltipsEnabled = !ModConfig.betterTooltipsEnabled, false, false);
-
         // Прочее
         reg("speedmine", "SpeedMine", () -> false, () -> ModConfig.speedMineEnabled, () -> {
             ModConfig.speedMineEnabled = !ModConfig.speedMineEnabled;
@@ -549,14 +459,6 @@ public final class BindManager {
                 () -> ModConfig.antiLevitationEnabled = !ModConfig.antiLevitationEnabled, false, false);
         reg("nopacketkick", "NoPacketKick", () -> false, () -> ModConfig.noPacketKickEnabled,
                 () -> ModConfig.noPacketKickEnabled = !ModConfig.noPacketKickEnabled, false, false);
-        reg("autoreconnect", "AutoReconnect", () -> false, () -> ModConfig.autoReconnectEnabled,
-                () -> ModConfig.autoReconnectEnabled = !ModConfig.autoReconnectEnabled, false, false);
-        reg("autorespawn", "AutoRespawn", () -> false, () -> ModConfig.autoRespawnEnabled,
-                () -> ModConfig.autoRespawnEnabled = !ModConfig.autoRespawnEnabled, false, false);
-        reg("antiafk", "AntiAFK", () -> false, () -> ModConfig.antiAfkEnabled,
-                () -> ModConfig.antiAfkEnabled = !ModConfig.antiAfkEnabled, false, false);
-        reg("autowalk", "AutoWalk", () -> false, () -> ModConfig.autoWalkEnabled,
-                () -> ModConfig.autoWalkEnabled = !ModConfig.autoWalkEnabled, false, false);
         reg("lockslots", "LockSlots", () -> false, () -> ModConfig.lockSlotsEnabled,
                 () -> ModConfig.lockSlotsEnabled = !ModConfig.lockSlotsEnabled, false, false);
         reg("fastplace", "FastPlace", () -> false, () -> ModConfig.fastPlaceEnabled,

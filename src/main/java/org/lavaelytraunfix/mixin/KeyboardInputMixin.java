@@ -8,7 +8,6 @@ import net.minecraft.world.entity.player.Input;
 import org.lavaelytraunfix.AutoWindCharge;
 import org.lavaelytraunfix.ElytraRecast;
 import org.lavaelytraunfix.GrimModules;
-import org.lavaelytraunfix.ModConfig;
 import org.lavaelytraunfix.SnapTap;
 import org.lavaelytraunfix.core.InventoryActionManager;
 import org.lavaelytraunfix.core.RotationManager;
@@ -29,9 +28,6 @@ public abstract class KeyboardInputMixin {
         LocalPlayer player = mc != null ? mc.player : null;
 
         Input res = SnapTap.apply(original);
-        if (res != null && ModConfig.autoWalkEnabled && mc != null && mc.gui.screen() == null && !res.forward() && !res.backward()) {
-            res = new Input(true, res.backward(), res.left(), res.right(), res.jump(), res.shift(), res.sprint());
-        }
         // 0. Аварийная 1-тиковая пауза WASD/Shift/Sprint для GrimAC 2.3.75 MultiActionsC (AutoTotem из инвентаря)
         if (res != null && InventoryActionManager.shouldFreezeMoveInputForClick()) {
             res = new Input(false, false, false, false, res.jump(), false, false);

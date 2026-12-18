@@ -48,7 +48,7 @@ import org.lavaelytraunfix.core.RotationManager;
 import org.lavaelytraunfix.core.SetbackTracker;
 import org.lavaelytraunfix.core.SlotManager;
 import org.lavaelytraunfix.core.SprintController;
-import org.lavaelytraunfix.gui.GuiDraw;
+import org.lavaelytraunfix.core.InputState;
 
 public final class MovementFeatures {
     public static final float BOUNCE_OPTIMAL_PITCH = 78.0F;
@@ -67,11 +67,9 @@ public final class MovementFeatures {
     private static int lastArmorSlot = -1;
     private static int hoverAntiKickTicks = 0;
     private static int boatAntiKickTicks = 0;
-    private static int hudTicks = 0;
 
     private static boolean pitch40Climbing = false;
     private static double pitch40PeakY = Double.NaN;
-
 
     private MovementFeatures() {}
 
@@ -90,8 +88,6 @@ public final class MovementFeatures {
         pitch40PeakY = Double.NaN;
         hoverAntiKickTicks = 0;
         boatAntiKickTicks = 0;
-        hudTicks = 0;
-        FreeCameraState.reset();
         GrimModules.reset();
         NamiModules.reset();
         KillAura.reset();
@@ -131,7 +127,7 @@ public final class MovementFeatures {
         ToolHelper.reset();
         ElytraRecast.reset();
         ElytraReplace.reset();
-        GuiDraw.resetMouseState();
+        InputState.resetMouseState();
     }
 
     public static boolean isElytraBouncing(LocalPlayer player) {
@@ -564,19 +560,6 @@ public final class MovementFeatures {
         Minecraft mc = Minecraft.getInstance();
         Screen currentScreen = mc.gui.screen();
 
-        if (LavaSpoofState.openConfigNextTick) {
-            LavaSpoofState.openConfigNextTick = false;
-            mc.gui.setScreen(new ConfigScreen(null));
-        } else if (MovementVClient.OPEN_MENU_KEY != null) {
-            while (MovementVClient.OPEN_MENU_KEY.consumeClick()) {
-                boolean canOpen = currentScreen == null
-                        || (ModConfig.portalGuiEnabled && currentScreen.getClass().getSimpleName().toLowerCase(Locale.ROOT).contains("bed"));
-                if (canOpen) {
-                    mc.gui.setScreen(new ConfigScreen(currentScreen));
-                }
-            }
-        }
-
         BindManager.tick(player, currentScreen != null);
 
         // Пост-вводные модули (зависящие от обновлённого player.input) + доприменение поздних ротаций
@@ -624,7 +607,6 @@ public final class MovementFeatures {
         boolean screenOpen = mc.gui.screen() != null;
 
         handleMiddleClickExtra(player, mc, screenOpen);
-        FreeCameraState.tick(player);
 
         if (!LavaSpoofState.isActive()) {
             handleFluidFeatures(player, jumpDown);
@@ -637,7 +619,6 @@ public final class MovementFeatures {
 
         ElytraRecast.tickPendingDeploy(player);
         ElytraRecast.onTickEnd(player);
-        handleMiniHud(player);
         wasOnGroundLastTick = player.onGround();
     }
 
@@ -1421,24 +1402,6 @@ public final class MovementFeatures {
         }
     }
 
-    private static void handleMiniHud(LocalPlayer player) {
-        if ((!ModConfig.hudEnabled && !BlinkState.active && !AirFreezeState.active) || HudRenderer.isNativeHudWorking()) {
-            return;
-        }
-        hudTicks++;
-        if (hudTicks < 2) {
-            return;
-        }
-        hudTicks = 0;
-        if (AirFreezeState.active && !ModConfig.hudEnabled) {
-            ChatCommands.sendOverlay("§b[FREEZE] §fЗависание в воздухе");
-        } else if (BlinkState.active && !ModConfig.hudEnabled) {
-            ChatCommands.sendOverlay("§e[BLINK] §fПакетов: " + BlinkState.QUEUE.size());
-        } else {
-            ChatCommands.sendOverlay(HudRenderer.buildCompactOverlayLine(player));
-        }
-    }
-
     public static void sendStartGlide(LocalPlayer player) {
         if (ModConfig.moveFixEnabled) {
             // GrimAC 2.3.75 ElytraB/C/F: корректный импульс jump=false -> jump=true + START_FALL_FLYING
@@ -1485,9 +1448,7 @@ public final class MovementFeatures {
             return null;
         }
 
-        float yaw = FreeCameraState.isCameraRelativeMove(player)
-                ? FreeCameraState.camYaw
-                : player.getYRot();
+        float yaw = player.getYRot();
         double rad = Math.toRadians(yaw);
         double sin = Math.sin(rad);
         double cos = Math.cos(rad);

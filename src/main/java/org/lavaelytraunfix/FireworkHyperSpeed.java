@@ -13,7 +13,6 @@ import net.minecraft.world.phys.Vec3;
 import org.lavaelytraunfix.core.RotationManager;
 import org.lavaelytraunfix.core.SetbackTracker;
 
-import java.util.Locale;
 
 /**
  * Firework HyperSpeed & Control v3 (EXP-09 + EXP-18 для GrimAC 2.3.75 / Minecraft 26.3):
@@ -54,8 +53,6 @@ public final class FireworkHyperSpeed {
 
     private static boolean controllingNow = false;
     private static boolean brakingNow = false;
-    private static boolean strafingNow = false;
-    private static double lastSpeedBps = 0.0;
 
     private FireworkHyperSpeed() {}
 
@@ -73,8 +70,6 @@ public final class FireworkHyperSpeed {
         portalHoldBrake = false;
         controllingNow = false;
         brakingNow = false;
-        strafingNow = false;
-        lastSpeedBps = 0.0;
         RotationManager.clearOwner(ROT_OWNER);
     }
 
@@ -193,36 +188,6 @@ public final class FireworkHyperSpeed {
         return ModConfig.fireworkHyperEnabled && brakingNow;
     }
 
-    public static boolean isHudVisible() {
-        if (!ModConfig.fireworkHyperEnabled) {
-            return false;
-        }
-        return controllingNow
-                || (ModConfig.fireworkHyperPortal && portalLatched)
-                || (ModConfig.fireworkHyperAutoPortal && portalInsideTicks > 0);
-    }
-
-    public static String getHudStatusLine() {
-        if (ModConfig.fireworkHyperAutoPortal && portalInsideTicks > 0 && !portalLatched) {
-            int targetTick = ModConfig.clamp(ModConfig.fireworkHyperPortalTick, 5, 75);
-            String stage = portalRocketFired ? "§a(Ракета!)"
-                    : (portalSeqStep >= 3 ? "§b(Элитры)" : (portalSeqStep >= 1 ? "§e(Прыжок)" : ""));
-            return String.format(Locale.US, "§d§l[FW-HYPER] §fПортал: §e%d/%dт %s",
-                    portalInsideTicks, targetTick, stage);
-        }
-        String tag = (ModConfig.fireworkHyperPortal && portalLatched) ? "FW-HYPER ∞" : "FW-HYPER";
-        if (!controllingNow) {
-            return "§b§l[" + tag + "] §aГотов §7(без ракет)";
-        }
-        if (brakingNow) {
-            return "§b§l[" + tag + "] §eТормоз (0.0 бл/с)";
-        }
-        if (strafingNow) {
-            return String.format(Locale.US, "§b§l[%s] §dСтрейф §7| §f%.1f бл/с", tag, lastSpeedBps);
-        }
-        return String.format(Locale.US, "§b§l[%s] §a%.1f бл/с", tag, lastSpeedBps);
-    }
-
     /**
      * Шаг 1 (в MovementFeatures.onAiStepHead ДО RotationManager.tick):
      * Обрабатывает Auto-Portal Latch, Auto-Rocket, Auto-45° и скрытый WASD-стрейф.
@@ -230,7 +195,6 @@ public final class FireworkHyperSpeed {
     public static void tickPreRotation(LocalPlayer player) {
         controllingNow = false;
         brakingNow = false;
-        strafingNow = false;
 
         if (autoRocketCooldown > 0) {
             autoRocketCooldown--;
@@ -386,7 +350,6 @@ public final class FireworkHyperSpeed {
                 targetPitch = camPitch;
             }
             RotationManager.request(ROT_OWNER, ROT_PRIORITY, targetYaw, targetPitch, 2, false);
-            strafingNow = true;
         } else if (ModConfig.fireworkHyperAutoDiag) {
             // Auto-45°: выравниваем серверный yaw на ближайшую диагональ (45°, 135°, -135°, -45°) -> ~46.7 бл/с
             float camYaw = player.getYRot();
@@ -633,7 +596,6 @@ public final class FireworkHyperSpeed {
 
         player.setDeltaMovement(preTravel);
         controllingNow = true;
-        lastSpeedBps = desiredActual.length() * 20.0;
     }
 
     private static Vec3 lookVec(float yawDeg, float pitchDeg) {

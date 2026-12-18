@@ -1,14 +1,8 @@
 package org.lavaelytraunfix;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConnectScreen;
-import net.minecraft.client.gui.screens.DeathScreen;
-import net.minecraft.client.gui.screens.DisconnectedScreen;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,20 +27,14 @@ import net.minecraft.world.phys.Vec3;
 import org.lavaelytraunfix.core.PostRotationExecutor;
 import org.lavaelytraunfix.core.RotationManager;
 import org.lavaelytraunfix.core.SlotManager;
-import org.lavaelytraunfix.gui.GuiDraw;
-
-import java.util.Locale;
 
 /**
- * Утилиты и визуал 4.7.5:
+ * Игровые утилиты:
  * - Clutch / AutoBucket (MLG водой/паутиной/снегом/сеном/слизью с ранним наведением 90° и PostRotationExecutor)
  * - ChorusControl (корректный перехват и отложенное воспроизведение ClientboundPlayerPositionPacket по Shift)
  * - Avoid (огонь, лава, кактусы, ягоды, розы визера + AvoidVoid от падения в пустоту)
  * - AntiLevitation (нативный перехват в LivingEntityMixin.travelInAir без конфликта с сервером)
- * - AutoRespawn & AutoReconnect (кэш адреса + живой таймер на DisconnectedScreen)
- * - AntiAFK & AutoWalk
  * - LockSlots (защита слотов хотбара от случайного выброса Q)
- * - Fullbright (нативная Gamma 15.0 через LightmapRenderStateExtractorMixin, без мигания) & Zoom (плавный FOV + smoothCamera)
  */
 public final class UtilityModules {
     public static final String CLUTCH_OWNER = "Clutch";
@@ -64,20 +52,6 @@ public final class UtilityModules {
     private static volatile boolean chorusReplaying = false;
     private static volatile ClientboundPlayerPositionPacket heldChorusTeleport = null;
 
-    // AutoReconnect state
-    private static ServerData lastServerData = null;
-    private static ServerAddress lastServerAddress = null;
-    private static String lastServerIp = null;
-    private static long disconnectedAtMs = 0L;
-
-    // AntiAFK state
-    private static int afkTicks = 0;
-
-    // Zoom state
-    private static float currentZoomFactor = 1.0F;
-    private static boolean zoomSmoothActive = false;
-    private static boolean prevSmoothCamera = false;
-
     private UtilityModules() {}
 
     public static void reset() {
@@ -86,9 +60,6 @@ public final class UtilityModules {
         waterPickupTicks = 0;
         waterPickupTimeout = 0;
         releaseChorus(false);
-        afkTicks = 0;
-        currentZoomFactor = 1.0F;
-        restoreZoomSmoothCamera();
         RotationManager.clearOwner(CLUTCH_OWNER);
     }
 
@@ -118,93 +89,11 @@ public final class UtilityModules {
     public static void tick(LocalPlayer player) {
         Minecraft mc = Minecraft.getInstance();
 
-        // Запоминаем текущий сервер для AutoReconnect (парсим IP только при смене)
-        if (mc != null && mc.getCurrentServer() != null) {
-            ServerData sd = mc.getCurrentServer();
-            if (sd.ip != null && !sd.ip.equals(lastServerIp)) {
-                lastServerIp = sd.ip;
-                lastServerData = sd;
-                lastServerAddress = ServerAddress.parseString(sd.ip);
-            } else {
-                lastServerData = sd;
-            }
-            disconnectedAtMs = 0L;
-        }
-
-        // AutoRespawn (резерв)
-        if (ModConfig.autoRespawnEnabled && mc != null && mc.gui.screen() instanceof DeathScreen && player != null) {
-            player.respawn();
-            mc.gui.setScreen(null);
-            return;
-        }
-
-        syncZoomSmoothCamera(mc);
-
         if (player == null || !player.isAlive() || mc.level == null) {
             return;
         }
 
-        BetterTooltips.tick(player);
         tickChorusControl(player);
-        tickAntiAfk(player, mc);
-    }
-
-    /**
-     * Вызывается из ScreenMixin на каждом кадре сторонних экранов (DeathScreen / DisconnectedScreen).
-     */
-    public static void onScreenTick(Minecraft mc) {
-        if (mc == null || mc.gui == null) return;
-        var screen = mc.gui.screen();
-
-        // AutoRespawn прямо с DeathScreen
-        if (ModConfig.autoRespawnEnabled && screen instanceof DeathScreen && mc.player != null) {
-            mc.player.respawn();
-            mc.gui.setScreen(null);
-            return;
-        }
-
-        // AutoReconnect
-        if (!ModConfig.autoReconnectEnabled || !(screen instanceof DisconnectedScreen)) {
-            disconnectedAtMs = 0L;
-            return;
-        }
-        if (lastServerData == null || lastServerAddress == null) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        if (disconnectedAtMs == 0L) {
-            disconnectedAtMs = now;
-            return;
-        }
-        long delayMs = ModConfig.clamp(ModConfig.autoReconnectDelaySec, 2, 60) * 1000L;
-        if (now - disconnectedAtMs >= delayMs) {
-            disconnectedAtMs = 0L;
-            ConnectScreen.startConnecting(new TitleScreen(), mc, lastServerAddress, lastServerData, false, null);
-        }
-    }
-
-    /**
-     * Рисует живой таймер обратного отсчёта AutoReconnect на DisconnectedScreen.
-     */
-    public static void renderScreenOverlay(Object graphics, Minecraft mc) {
-        if (!ModConfig.autoReconnectEnabled || mc == null || mc.gui == null
-                || !(mc.gui.screen() instanceof DisconnectedScreen)
-                || lastServerData == null || disconnectedAtMs == 0L) {
-            return;
-        }
-        long delayMs = ModConfig.clamp(ModConfig.autoReconnectDelaySec, 2, 60) * 1000L;
-        long remMs = Math.max(0L, delayMs - (System.currentTimeMillis() - disconnectedAtMs));
-        String msg = String.format(Locale.US, "AutoReconnect (%s): через %.1fс...", lastServerData.ip, remMs / 1000.0);
-
-        GuiDraw.ensureGraphics(graphics);
-        int sw = mc.getWindow().getGuiScaledWidth();
-        int tw = mc.font.width(msg);
-        int x = (sw - tw) / 2;
-        int y = 10;
-        int accent = ModConfig.getGuiAccentArgb();
-        GuiDraw.fill(graphics, x - 6, y - 3, x + tw + 6, y + 12, 0xCC161520);
-        GuiDraw.border(graphics, x - 6, y - 3, x + tw + 6, y + 12, accent);
-        GuiDraw.text(graphics, mc.font, msg, x, y, 0xFFF2EDF5);
     }
 
     // === 3. Clutch / AutoBucket (MLG) ===
@@ -487,23 +376,6 @@ public final class UtilityModules {
         return true;
     }
 
-    // === 6. AntiAFK & AutoWalk ===
-
-    private static void tickAntiAfk(LocalPlayer player, Minecraft mc) {
-        if (!ModConfig.antiAfkEnabled || mc.gui.screen() != null) {
-            afkTicks = 0;
-            return;
-        }
-        afkTicks++;
-        if (afkTicks >= 200) {
-            afkTicks = 0;
-            if (player.onGround()) {
-                player.jumpFromGround();
-            }
-            player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
-        }
-    }
-
     // === 7. LockSlots ===
 
     public static boolean isSlotLocked(int hotbarSlot) {
@@ -517,42 +389,6 @@ public final class UtilityModules {
         if (hotbarSlot < 0 || hotbarSlot > 8) return;
         ModConfig.lockedSlotsMask ^= (1 << hotbarSlot);
         ModConfig.save();
-    }
-
-    // === 8. Zoom (плавный FOV + автоматическая плавная камера smoothCamera) ===
-
-    private static void syncZoomSmoothCamera(Minecraft mc) {
-        if (mc == null || mc.options == null) return;
-        if (ModConfig.zoomEnabled && ModConfig.zoomSmoothCamera) {
-            if (!zoomSmoothActive) {
-                prevSmoothCamera = mc.options.smoothCamera;
-                zoomSmoothActive = true;
-            }
-            mc.options.smoothCamera = true;
-        } else if (zoomSmoothActive) {
-            restoreZoomSmoothCamera();
-        }
-    }
-
-    private static void restoreZoomSmoothCamera() {
-        if (!zoomSmoothActive) return;
-        zoomSmoothActive = false;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc != null && mc.options != null) {
-            mc.options.smoothCamera = prevSmoothCamera;
-        }
-    }
-
-    public static float applyZoomFov(float originalFov) {
-        float target = ModConfig.zoomEnabled
-                ? (1.0F / (ModConfig.clamp(ModConfig.zoomFactorTenths, 15, 80) / 10.0F))
-                : 1.0F;
-        currentZoomFactor += (target - currentZoomFactor) * 0.25F;
-        if (Math.abs(currentZoomFactor - 1.0F) < 0.005F && !ModConfig.zoomEnabled) {
-            currentZoomFactor = 1.0F;
-            return originalFov;
-        }
-        return originalFov * currentZoomFactor;
     }
 
     private static int findHotbarItem(LocalPlayer player, net.minecraft.world.item.Item item) {

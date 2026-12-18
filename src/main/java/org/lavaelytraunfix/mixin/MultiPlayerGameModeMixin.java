@@ -20,10 +20,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lavaelytraunfix.AirFreezeState;
-import org.lavaelytraunfix.BetterTooltips;
 import org.lavaelytraunfix.BlinkState;
 import org.lavaelytraunfix.CarriedItemSync;
 import org.lavaelytraunfix.LavaSpoofState;
@@ -87,16 +85,6 @@ public abstract class MultiPlayerGameModeMixin implements CarriedItemSync {
     @Override
     public void vv$syncCarriedItem() {
         this.ensureHasSentCarriedItem();
-    }
-
-    @Inject(method = "useItemOn", at = @At("HEAD"), require = 0)
-    private void onUseItemOnHead(
-            LocalPlayer player, InteractionHand hand, BlockHitResult hit,
-            CallbackInfoReturnable<InteractionResult> cir
-    ) {
-        if (player != null && hit != null && player.level() != null) {
-            BetterTooltips.onBlockInteract(player.level(), hit.getBlockPos());
-        }
     }
 
     @Inject(method = "destroyBlock", at = @At("TAIL"), require = 0)

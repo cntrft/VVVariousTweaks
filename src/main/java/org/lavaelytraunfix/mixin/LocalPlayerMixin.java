@@ -5,7 +5,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -35,13 +34,6 @@ public abstract class LocalPlayerMixin {
     @Unique
     private float mv$savedSendYaw = Float.NaN;
     
-    @Inject(method = "displayItemActivation", at = @At("HEAD"), cancellable = true, require = 0)
-    private void cancelTotemPopOverlay(ItemStack stack, CallbackInfo ci) {
-        if (ModConfig.noRenderEnabled && ModConfig.noRenderTotem) {
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "drop", at = @At("HEAD"), cancellable = true, require = 0)
     private void preventLockedSlotDrop(boolean fullStack, CallbackInfoReturnable<Boolean> cir) {
         LocalPlayer player = (LocalPlayer) (Object) this;
@@ -79,7 +71,6 @@ public abstract class LocalPlayerMixin {
             org.lavaelytraunfix.BlinkState.abort();
             org.lavaelytraunfix.AirFreezeState.disable();
             org.lavaelytraunfix.BedrockBreaker.reset();
-            org.lavaelytraunfix.NameTagState.PLAYER_TAGS.clear();
             MovementFeatures.resetCounters();
         }
 

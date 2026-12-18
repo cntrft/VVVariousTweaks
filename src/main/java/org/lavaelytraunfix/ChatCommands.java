@@ -30,7 +30,7 @@ public final class ChatCommands {
             ".aura", ".ca", ".surround", ".blocker", ".am", ".sm", ".trigger", ".ks",
             ".spear", ".anchor", ".holesnap", ".windhop", ".rocket", ".fwh", ".fireworkhyper", ".striderfly", ".sf",
             ".bt", ".snaptap", ".xp", ".resync", ".tps", ".pops",
-            ".blink", ".freeze", ".bb", ".phase", ".vclip", ".hclip", ".speed", ".lock", ".zoom", ".fb", ".guiscale"
+            ".blink", ".freeze", ".bb", ".phase", ".vclip", ".hclip", ".speed", ".lock", ".movefix"
     };
 
     private ChatCommands() {}
@@ -70,8 +70,8 @@ public final class ChatCommands {
                 case ".vclip" -> suggestFiltered(builder, currentToken, "up", "down", "5", "-5");
                 case ".hclip", ".dash" -> suggestFiltered(builder, currentToken, "3", "5", "10");
                 case ".speed" -> suggestFiltered(builder, currentToken, "33", "50", "80", "max");
-                case ".guiscale" -> suggestFiltered(builder, currentToken, "60", "70", "75", "80", "85", "90", "100");
-                case ".bind" -> {
+                case ".movefix" -> suggestFiltered(builder, currentToken, "silent", "strict", "off");
+                case ".bind", ".vt", ".mv" -> {
                     for (BindManager.ModuleBind mb : BindManager.getAllModules()) {
                         if (mb.id.startsWith(currentToken)) {
                             builder.suggest(mb.id);
@@ -126,7 +126,35 @@ public final class ChatCommands {
 
         switch (cmd) {
             case ".vt", ".mv" -> {
-                LavaSpoofState.openConfigNextTick = true;
+                var module = parts.length == 2 ? BindManager.findModule(parts[1]) : null;
+                if (module == null || !module.id.equalsIgnoreCase(parts[1])) {
+                    feedback("Использование: .vt <id модуля>. Введите .vt и пробел для подсказок.");
+                } else if (module.blocked.getAsBoolean()) {
+                    feedback(module.displayName + " заблокирован режимом защиты.");
+                } else {
+                    module.toggle.run();
+                    if (!module.oneShot) ModConfig.save();
+                    if (!module.selfAnnounces) feedback(module.displayName + (module.oneShot ? "" :
+                            module.state.getAsBoolean() ? " ВКЛ" : " ВЫКЛ"));
+                }
+                return true;
+            }
+            case ".movefix" -> {
+                if (parts.length > 1) {
+                    switch (parts[1].toLowerCase(Locale.ROOT)) {
+                        case "silent", "strict" -> {
+                            ModConfig.moveFixEnabled = true;
+                            ModConfig.moveFixMode = parts[1].equalsIgnoreCase("strict") ? 1 : 0;
+                        }
+                        case "off" -> ModConfig.moveFixEnabled = false;
+                        default -> {
+                            feedback("Использование: .movefix <silent | strict | off>");
+                            return true;
+                        }
+                    }
+                    ModConfig.save();
+                }
+                feedback("MoveFix: " + (!ModConfig.moveFixEnabled ? "ВЫКЛ" : ModConfig.moveFixMode == 0 ? "Silent" : "Strict"));
                 return true;
             }
 
@@ -266,37 +294,6 @@ public final class ChatCommands {
                 return true;
             }
 
-            case ".zoom" -> {
-                ModConfig.zoomEnabled = !ModConfig.zoomEnabled;
-                ModConfig.save();
-                feedback("Zoom: " + (ModConfig.zoomEnabled ? "§aВКЛ" : "§7ВЫКЛ"));
-                return true;
-            }
-
-            case ".fb", ".fullbright" -> {
-                ModConfig.fullbrightEnabled = !ModConfig.fullbrightEnabled;
-                ModConfig.save();
-                feedback("Fullbright: " + (ModConfig.fullbrightEnabled ? "§aВКЛ" : "§7ВЫКЛ"));
-                return true;
-            }
-
-            case ".guiscale" -> {
-                if (parts.length < 2) {
-                    feedback("Текущий масштаб ClickGUI: §d" + ModConfig.guiScalePercent + "% §7(.guiscale <50-100>)");
-                    return true;
-                }
-                try {
-                    int val = ModConfig.clamp(Integer.parseInt(parts[1]), 50, 100);
-                    ModConfig.guiScalePercent = val;
-                    ModConfig.guiLayoutSaved = false;
-                    ModConfig.save();
-                    feedback("Масштаб ClickGUI: §d" + val + "%");
-                } catch (NumberFormatException e) {
-                    feedback("Укажите число от 50 до 100 (например, .guiscale 75).");
-                }
-                return true;
-            }
-
             case ".lock" -> {
                 if (parts.length < 2) {
                     int cur = player.getInventory().getSelectedSlot();
@@ -387,7 +384,7 @@ public final class ChatCommands {
             case ".binds" -> {
                 List<BindManager.ModuleBind> bound = BindManager.getBoundModules();
                 if (bound.isEmpty()) {
-                    feedback("Бинды не назначены. Настройте их в ClickGUI (ПКМ по модулю) или командой .bind <модуль> <клавиша>.");
+                    feedback("Бинды не назначены. Настройте их командой .bind <модуль> <клавиша>.");
                 } else {
                     StringBuilder sb = new StringBuilder("Активные бинды (" + bound.size() + "): ");
                     for (int i = 0; i < bound.size(); i++) {
@@ -415,7 +412,7 @@ public final class ChatCommands {
 
             case ".help" -> {
                 feedback("Команды VVVariousTweaks:");
-                feedback("§e.vt §7(или §e.mv§7) — открыть меню настроек");
+                feedback("§e.vt <id> §7— переключить модуль, §e.movefix [silent | strict | off] §7— режим MoveFix");
                 feedback("§e.safe §7— вкл/выкл режим «Без moved wrongly»");
                 feedback("§e.blink §7— вкл/выкл Блинк (заморозка пакетов)");
                 feedback("§e.freeze §7— зависание в воздухе (Air Freeze)");
@@ -586,7 +583,7 @@ public final class ChatCommands {
             case "list" -> {
                 List<String> list = ProfileManager.listProfiles();
                 if (list.isEmpty()) {
-                    feedback("Сохранённых профилей нет. Создайте профиль в ClickGUI («Профили») или командой .profile save <имя>.");
+                    feedback("Сохранённых профилей нет. Создайте профиль командой .profile save <имя>.");
                 } else {
                     feedback("Профили (" + list.size() + "): §d" + String.join("§7, §d", list));
                 }

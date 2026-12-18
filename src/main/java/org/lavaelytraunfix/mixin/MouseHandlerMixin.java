@@ -3,8 +3,7 @@ package org.lavaelytraunfix.mixin;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
-import org.lavaelytraunfix.core.BindManager;
-import org.lavaelytraunfix.gui.GuiDraw;
+import org.lavaelytraunfix.core.InputState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,10 +17,9 @@ public abstract class MouseHandlerMixin {
         if (buttonInfo == null) return;
         int button = buttonInfo.button();
         if (action == InputConstants.PRESS) {
-            GuiDraw.onMouseButton(button, true);
-            BindManager.onMouseButton(button, action);
+            InputState.onMouseButton(button, true);
         } else if (action == InputConstants.RELEASE) {
-            GuiDraw.onMouseButton(button, false);
+            InputState.onMouseButton(button, false);
         }
     }
 }

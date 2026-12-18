@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Трекер срабатываний тотемов (LiquidBounce TotemPopTracker + Shoreline TotemManager для 26.3).
- * Отслеживает EntityEvent.PROTECTED_FROM_DEATH и EntityEvent.DEATH для чата, NameTags и AutoTotem.
+ * Отслеживает EntityEvent.PROTECTED_FROM_DEATH и EntityEvent.DEATH для чата и AutoTotem.
  */
 public final class TotemPopManager {
     private static final ConcurrentHashMap<UUID, Integer> POPS = new ConcurrentHashMap<>();

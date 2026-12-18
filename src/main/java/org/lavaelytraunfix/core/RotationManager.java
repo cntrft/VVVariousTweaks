@@ -11,7 +11,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lavaelytraunfix.FreeCameraState;
 import org.lavaelytraunfix.LavaSpoofState;
 import org.lavaelytraunfix.ModConfig;
 
@@ -517,7 +516,7 @@ public final class RotationManager {
             return new Input(false, false, false, false, original.jump(), original.shift(), false);
         }
 
-        float moveYaw = FreeCameraState.isCameraRelativeMove(player) ? FreeCameraState.camYaw : player.getYRot();
+        float moveYaw = player.getYRot();
         double radIn = Math.toRadians(moveYaw);
         double sinIn = Math.sin(radIn);
         double cosIn = Math.cos(radIn);

@@ -1,18 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "lavaelytraunfix",
-  "version": "4.7.24",
+  "version": "${version}",
   "name": "VVVariousTweaks",
-  "description": "VVVariousTweaks 4.7.23: Native Gamma Fullbright & anti-Darkness pulse (LightmapRenderStateExtractorMixin), WebBlock/EntityMixin NoSlow blocks gate, NoRender pumpkinblur overlay fix, ClickGUI scaling (50%-100%), 26.3 ServerboundPunchPacket swing, ChorusControl, Bundle tooltips & GrimAC 2.3.75 combat suite.",
+  "description": "Client-side gameplay utilities for Minecraft 26.3. Transitional build for the Meteor migration.",
   "environment": "client",
-  "entrypoints": {
-    "client": [
-      "org.lavaelytraunfix.MovementVClient"
-    ],
-    "modmenu": [
-      "org.lavaelytraunfix.ModMenuIntegration"
-    ]
-  },
   "mixins": [
     "lavaelytraunfix.mixins.json"
   ],

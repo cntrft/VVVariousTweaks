@@ -25,31 +25,11 @@ import java.util.Set;
 
 public final class ModConfig {
     private static final Path CONFIG_PATH =
-            FabricLoader.getInstance().getConfigDir().resolve("vvvarioustweaks.properties");
+            FabricLoader.getInstance().getConfigDir().resolve("vvvarioustweaks-prep.properties");
 
     public static final int MIN_FIREWORK_BPS = 5;
     public static final int MAX_FIREWORK_BPS = 100;
     public static final int SAFE_MAX_FIREWORK_BPS = 33;
-
-    public static final String[] GLOW_COLOR_NAMES = {
-            "§fБелый", "§bГолубой", "§cКрасный", "§aЗелёный", "§eЖёлтый",
-            "§dРозовый", "§9Синий", "§6Оранжевый", "§5Фиолетовый", "§7Команда"
-    };
-
-    public static final int[] GLOW_COLOR_VALUES = {
-            0xFFFFFF, 0x55FFFF, 0xFF5555, 0x55FF55, 0xFFFF55,
-            0xFF55FF, 0x5555FF, 0xFFAA00, 0xAA55FF, -1
-    };
-
-    public static final String[] TRACER_COLOR_NAMES = {
-            "§eДистанция", "§fБелый", "§bГолубой", "§cКрасный", "§aЗелёный",
-            "§eЖёлтый", "§dРозовый", "§7Как подсветка"
-    };
-
-    public static final int[] TRACER_COLOR_VALUES = {
-            -2, 0xFFFFFF, 0x55FFFF, 0xFF5555, 0x55FF55,
-            0xFFFF55, 0xFF55FF, -1
-    };
 
     public static final String[] MCE_MODE_NAMES = {
             "Авто (Рак./Перл)",
@@ -63,30 +43,6 @@ public final class ModConfig {
             "Фаза жемчугом"
     };
 
-    // === Цветовые акценты ClickGUI (по умолчанию: Пастельный розовый #F4A6C1) ===
-    public static final String[] GUI_ACCENT_NAMES = {
-            "Пастельный розовый",
-            "Лавандовый",
-            "Мятно-бирюзовый",
-            "Небесный голубой",
-            "Персиковый"
-    };
-
-    public static final int[] GUI_ACCENT_COLORS = {
-            0xFFF4A6C1, // Пастельный розовый
-            0xFFC4A7E7, // Лавандовый
-            0xFF94E2D5, // Мятно-бирюзовый
-            0xFF89B4FA, // Небесный голубой
-            0xFFFAB387  // Персиковый
-    };
-
-    public static int guiAccentIndex = 0;
-    public static int guiScalePercent = 100;
-    public static final int GUI_COL_COUNT = 7;
-    public static final int[] guiColX = new int[GUI_COL_COUNT];
-    public static final int[] guiColY = new int[GUI_COL_COUNT];
-    public static final boolean[] guiColCollapsed = new boolean[GUI_COL_COUNT];
-    public static boolean guiLayoutSaved = false;
     public static String activeProfileName = "";
 
     public static boolean antiMovedWronglyEnabled = false;
@@ -357,50 +313,6 @@ public final class ModConfig {
     public static int backtrackRangeTenths = 35;
     public static boolean backtrackAttackOnly = true;
 
-    // === Визуал и HUD ===
-    public static boolean freeThirdPersonEnabled = false;
-    public static int freeCamFollowAngle = 75;
-    public static boolean skipFrontThirdPersonEnabled = false;
-
-    public static boolean playerNamesEnabled = false;
-    public static int playerNameScalePercent = 100;
-    public static boolean playerNamesHealthEnabled = true;
-    public static boolean playerNamesDistEnabled = true;
-    public static boolean playerNamesPopsEnabled = true;
-
-    public static boolean playerGlowEnabled = false;
-    public static int playerGlowColorIndex = 0;
-    public static boolean playerTracersEnabled = false;
-    public static int playerTracerColorIndex = 0;
-
-    public static boolean hudEnabled = false;
-    public static boolean arrayListEnabled = false;
-    public static boolean arrayListSuffixes = true;
-    public static boolean fullbrightEnabled = false;
-    public static boolean zoomEnabled = false;
-    public static int zoomFactorTenths = 30;
-    public static boolean zoomSmoothCamera = true;
-    public static boolean noRenderEnabled = false;
-    public static boolean noRenderFire = true;
-    public static boolean noRenderWater = true;
-    public static boolean noRenderHurtCam = true;
-    public static boolean noRenderNausea = true;
-    public static boolean noRenderPortal = true;
-    public static boolean noRenderVignette = true;
-    public static boolean noRenderPumpkin = true;
-    public static boolean noRenderTotem = true;
-    public static boolean noRenderBlindness = true;
-    public static boolean betterTooltipsEnabled = false;
-    public static boolean tooltipsContainers = true;
-    public static boolean tooltipsBundles = true;
-    public static boolean tooltipsEnderChest = true;
-    public static boolean tooltipsExtraInfo = true;
-    public static boolean hudSpeedEnabled = true;
-    public static boolean hudCoordsEnabled = true;
-    public static boolean hudArmorEnabled = true;
-    public static boolean hudFpsPingEnabled = true;
-    public static boolean hudPotionsEnabled = true;
-
     // === Транспорт и Прочее ===
     public static boolean entitySpeedEnabled = false;
     public static int entitySpeedPercent = 200;
@@ -468,11 +380,6 @@ public final class ModConfig {
     public static boolean avoidVoid = true;
     public static boolean antiLevitationEnabled = false;
     public static boolean noPacketKickEnabled = false;
-    public static boolean autoReconnectEnabled = false;
-    public static int autoReconnectDelaySec = 5;
-    public static boolean autoRespawnEnabled = false;
-    public static boolean antiAfkEnabled = false;
-    public static boolean autoWalkEnabled = false;
     public static boolean lockSlotsEnabled = false;
     public static int lockedSlotsMask = 0;
 
@@ -481,18 +388,6 @@ public final class ModConfig {
     }
 
     private ModConfig() {}
-
-    public static int getGuiAccentArgb() {
-        return GUI_ACCENT_COLORS[clamp(guiAccentIndex, 0, GUI_ACCENT_COLORS.length - 1)];
-    }
-
-    public static String getGuiAccentName() {
-        return GUI_ACCENT_NAMES[clamp(guiAccentIndex, 0, GUI_ACCENT_NAMES.length - 1)];
-    }
-
-    public static void cycleGuiAccent() {
-        guiAccentIndex = (guiAccentIndex + 1) % GUI_ACCENT_COLORS.length;
-    }
 
     public static boolean isFriend(String name) {
         if (name == null || name.isEmpty() || FRIENDS.isEmpty()) return false;
@@ -524,40 +419,6 @@ public final class ModConfig {
             case 4 -> 5;
             default -> 2;
         };
-    }
-
-    public static void cycleGlowColor() {
-        playerGlowColorIndex = (playerGlowColorIndex + 1) % GLOW_COLOR_VALUES.length;
-    }
-
-    public static int getGlowColorRgb() {
-        return GLOW_COLOR_VALUES[clamp(playerGlowColorIndex, 0, GLOW_COLOR_VALUES.length - 1)];
-    }
-
-    public static String getGlowColorName() {
-        return GLOW_COLOR_NAMES[clamp(playerGlowColorIndex, 0, GLOW_COLOR_NAMES.length - 1)];
-    }
-
-    public static void cycleTracerColor() {
-        playerTracerColorIndex = (playerTracerColorIndex + 1) % TRACER_COLOR_VALUES.length;
-    }
-
-    public static String getTracerColorName() {
-        return TRACER_COLOR_NAMES[clamp(playerTracerColorIndex, 0, TRACER_COLOR_NAMES.length - 1)];
-    }
-
-    public static int resolveTracerColorRgb(double distance, int teamColor) {
-        int val = TRACER_COLOR_VALUES[clamp(playerTracerColorIndex, 0, TRACER_COLOR_VALUES.length - 1)];
-        if (val == -2) {
-            if (distance < 20.0) return 0xFF4444;
-            if (distance < 50.0) return 0xFFFF55;
-            return 0x55FF55;
-        }
-        if (val == -1) {
-            int glow = getGlowColorRgb();
-            return glow >= 0 ? glow : (teamColor >= 0 ? teamColor : 0xFFFFFF);
-        }
-        return val;
     }
 
     public static void cycleMiddleClickMode() {
@@ -700,18 +561,6 @@ public final class ModConfig {
         autoBowReleaseEnabled = false;
         backtrackEnabled = false;
 
-        hudEnabled = false;
-        arrayListEnabled = false;
-        fullbrightEnabled = false;
-        zoomEnabled = false;
-        noRenderEnabled = false;
-        betterTooltipsEnabled = false;
-        freeThirdPersonEnabled = false;
-        skipFrontThirdPersonEnabled = false;
-        playerNamesEnabled = false;
-        playerGlowEnabled = false;
-        playerTracersEnabled = false;
-
         entitySpeedEnabled = false;
         entityStepEnabled = false;
         maxHorseJumpEnabled = false;
@@ -739,13 +588,8 @@ public final class ModConfig {
         avoidEnabled = false;
         antiLevitationEnabled = false;
         noPacketKickEnabled = false;
-        autoReconnectEnabled = false;
-        autoRespawnEnabled = false;
-        antiAfkEnabled = false;
-        autoWalkEnabled = false;
         lockSlotsEnabled = false;
 
-        FreeCameraState.reset();
         KillAura.reset();
         CrystalAura.reset();
         Surround.reset();
@@ -763,7 +607,6 @@ public final class ModConfig {
         TacticalTrap.reset();
         AutoBowRelease.reset();
         UtilityModules.reset();
-        BetterTooltips.reset();
         PacketRateLimiter.reset();
         AutoEat.reset();
         AutoArmor.reset();
@@ -863,17 +706,6 @@ public final class ModConfig {
         if (antiPearlEnabled) c++;
         if (autoBowReleaseEnabled) c++;
         if (backtrackEnabled) c++;
-        if (hudEnabled) c++;
-        if (arrayListEnabled) c++;
-        if (fullbrightEnabled) c++;
-        if (zoomEnabled) c++;
-        if (noRenderEnabled) c++;
-        if (betterTooltipsEnabled) c++;
-        if (freeThirdPersonEnabled) c++;
-        if (skipFrontThirdPersonEnabled) c++;
-        if (playerNamesEnabled) c++;
-        if (playerGlowEnabled) c++;
-        if (playerTracersEnabled) c++;
         if (entitySpeedEnabled) c++;
         if (entityStepEnabled) c++;
         if (maxHorseJumpEnabled) c++;
@@ -901,10 +733,6 @@ public final class ModConfig {
         if (avoidEnabled) c++;
         if (antiLevitationEnabled) c++;
         if (noPacketKickEnabled) c++;
-        if (autoReconnectEnabled) c++;
-        if (autoRespawnEnabled) c++;
-        if (antiAfkEnabled) c++;
-        if (autoWalkEnabled) c++;
         if (lockSlotsEnabled) c++;
         return c;
     }
@@ -1164,49 +992,6 @@ public final class ModConfig {
         backtrackRangeTenths = clamp(getInt(p, "backtrackRangeTenths", 35), 20, 60);
         backtrackAttackOnly = getBool(p, "backtrackAttackOnly", true);
 
-        freeThirdPersonEnabled = getBool(p, "freeThirdPersonEnabled", false);
-        freeCamFollowAngle = clamp(getInt(p, "freeCamFollowAngle", 75), 15, 180);
-        skipFrontThirdPersonEnabled = getBool(p, "skipFrontThirdPersonEnabled", false);
-
-        playerNamesEnabled = getBool(p, "playerNamesEnabled", false);
-        playerNameScalePercent = clamp(getInt(p, "playerNameScalePercent", 100), 50, 200);
-        playerNamesHealthEnabled = getBool(p, "playerNamesHealthEnabled", true);
-        playerNamesDistEnabled = getBool(p, "playerNamesDistEnabled", true);
-        playerNamesPopsEnabled = getBool(p, "playerNamesPopsEnabled", true);
-
-        playerGlowEnabled = getBool(p, "playerGlowEnabled", false);
-        playerGlowColorIndex = clamp(getInt(p, "playerGlowColorIndex", 0), 0, GLOW_COLOR_VALUES.length - 1);
-        playerTracersEnabled = getBool(p, "playerTracersEnabled", false);
-        playerTracerColorIndex = clamp(getInt(p, "playerTracerColorIndex", 0), 0, TRACER_COLOR_VALUES.length - 1);
-
-        hudEnabled = getBool(p, "hudEnabled", false);
-        arrayListEnabled = getBool(p, "arrayListEnabled", false);
-        arrayListSuffixes = getBool(p, "arrayListSuffixes", true);
-        fullbrightEnabled = getBool(p, "fullbrightEnabled", false);
-        zoomEnabled = getBool(p, "zoomEnabled", false);
-        zoomFactorTenths = clamp(getInt(p, "zoomFactorTenths", 30), 15, 80);
-        zoomSmoothCamera = getBool(p, "zoomSmoothCamera", true);
-        noRenderEnabled = getBool(p, "noRenderEnabled", false);
-        noRenderFire = getBool(p, "noRenderFire", true);
-        noRenderWater = getBool(p, "noRenderWater", true);
-        noRenderHurtCam = getBool(p, "noRenderHurtCam", true);
-        noRenderNausea = getBool(p, "noRenderNausea", true);
-        noRenderPortal = getBool(p, "noRenderPortal", true);
-        noRenderVignette = getBool(p, "noRenderVignette", true);
-        noRenderPumpkin = getBool(p, "noRenderPumpkin", true);
-        noRenderTotem = getBool(p, "noRenderTotem", true);
-        noRenderBlindness = getBool(p, "noRenderBlindness", true);
-        betterTooltipsEnabled = getBool(p, "betterTooltipsEnabled", false);
-        tooltipsContainers = getBool(p, "tooltipsContainers", true);
-        tooltipsBundles = getBool(p, "tooltipsBundles", true);
-        tooltipsEnderChest = getBool(p, "tooltipsEnderChest", true);
-        tooltipsExtraInfo = getBool(p, "tooltipsExtraInfo", true);
-        hudSpeedEnabled = getBool(p, "hudSpeedEnabled", true);
-        hudCoordsEnabled = getBool(p, "hudCoordsEnabled", true);
-        hudArmorEnabled = getBool(p, "hudArmorEnabled", true);
-        hudFpsPingEnabled = getBool(p, "hudFpsPingEnabled", true);
-        hudPotionsEnabled = getBool(p, "hudPotionsEnabled", true);
-
         entitySpeedEnabled = getBool(p, "entitySpeedEnabled", false);
         entitySpeedPercent = clamp(getInt(p, "entitySpeedPercent", 200), 100, 400);
         entityStepEnabled = getBool(p, "entityStepEnabled", false);
@@ -1272,11 +1057,6 @@ public final class ModConfig {
         avoidVoid = getBool(p, "avoidVoid", true);
         antiLevitationEnabled = getBool(p, "antiLevitationEnabled", false);
         noPacketKickEnabled = getBool(p, "noPacketKickEnabled", false);
-        autoReconnectEnabled = getBool(p, "autoReconnectEnabled", false);
-        autoReconnectDelaySec = clamp(getInt(p, "autoReconnectDelaySec", 5), 2, 60);
-        autoRespawnEnabled = getBool(p, "autoRespawnEnabled", false);
-        antiAfkEnabled = getBool(p, "antiAfkEnabled", false);
-        autoWalkEnabled = getBool(p, "autoWalkEnabled", false);
         lockSlotsEnabled = getBool(p, "lockSlotsEnabled", false);
         lockedSlotsMask = getInt(p, "lockedSlotsMask", 0);
 
@@ -1534,49 +1314,6 @@ public final class ModConfig {
         setInt(p, "backtrackRangeTenths", backtrackRangeTenths);
         setBool(p, "backtrackAttackOnly", backtrackAttackOnly);
 
-        setBool(p, "freeThirdPersonEnabled", freeThirdPersonEnabled);
-        setInt(p, "freeCamFollowAngle", freeCamFollowAngle);
-        setBool(p, "skipFrontThirdPersonEnabled", skipFrontThirdPersonEnabled);
-
-        setBool(p, "playerNamesEnabled", playerNamesEnabled);
-        setInt(p, "playerNameScalePercent", playerNameScalePercent);
-        setBool(p, "playerNamesHealthEnabled", playerNamesHealthEnabled);
-        setBool(p, "playerNamesDistEnabled", playerNamesDistEnabled);
-        setBool(p, "playerNamesPopsEnabled", playerNamesPopsEnabled);
-
-        setBool(p, "playerGlowEnabled", playerGlowEnabled);
-        setInt(p, "playerGlowColorIndex", playerGlowColorIndex);
-        setBool(p, "playerTracersEnabled", playerTracersEnabled);
-        setInt(p, "playerTracerColorIndex", playerTracerColorIndex);
-
-        setBool(p, "hudEnabled", hudEnabled);
-        setBool(p, "arrayListEnabled", arrayListEnabled);
-        setBool(p, "arrayListSuffixes", arrayListSuffixes);
-        setBool(p, "fullbrightEnabled", fullbrightEnabled);
-        setBool(p, "zoomEnabled", zoomEnabled);
-        setInt(p, "zoomFactorTenths", zoomFactorTenths);
-        setBool(p, "zoomSmoothCamera", zoomSmoothCamera);
-        setBool(p, "noRenderEnabled", noRenderEnabled);
-        setBool(p, "noRenderFire", noRenderFire);
-        setBool(p, "noRenderWater", noRenderWater);
-        setBool(p, "noRenderHurtCam", noRenderHurtCam);
-        setBool(p, "noRenderNausea", noRenderNausea);
-        setBool(p, "noRenderPortal", noRenderPortal);
-        setBool(p, "noRenderVignette", noRenderVignette);
-        setBool(p, "noRenderPumpkin", noRenderPumpkin);
-        setBool(p, "noRenderTotem", noRenderTotem);
-        setBool(p, "noRenderBlindness", noRenderBlindness);
-        setBool(p, "betterTooltipsEnabled", betterTooltipsEnabled);
-        setBool(p, "tooltipsContainers", tooltipsContainers);
-        setBool(p, "tooltipsBundles", tooltipsBundles);
-        setBool(p, "tooltipsEnderChest", tooltipsEnderChest);
-        setBool(p, "tooltipsExtraInfo", tooltipsExtraInfo);
-        setBool(p, "hudSpeedEnabled", hudSpeedEnabled);
-        setBool(p, "hudCoordsEnabled", hudCoordsEnabled);
-        setBool(p, "hudArmorEnabled", hudArmorEnabled);
-        setBool(p, "hudFpsPingEnabled", hudFpsPingEnabled);
-        setBool(p, "hudPotionsEnabled", hudPotionsEnabled);
-
         setBool(p, "entitySpeedEnabled", entitySpeedEnabled);
         setInt(p, "entitySpeedPercent", entitySpeedPercent);
         setBool(p, "entityStepEnabled", entityStepEnabled);
@@ -1642,33 +1379,20 @@ public final class ModConfig {
         setBool(p, "avoidVoid", avoidVoid);
         setBool(p, "antiLevitationEnabled", antiLevitationEnabled);
         setBool(p, "noPacketKickEnabled", noPacketKickEnabled);
-        setBool(p, "autoReconnectEnabled", autoReconnectEnabled);
-        setInt(p, "autoReconnectDelaySec", autoReconnectDelaySec);
-        setBool(p, "autoRespawnEnabled", autoRespawnEnabled);
-        setBool(p, "antiAfkEnabled", antiAfkEnabled);
-        setBool(p, "autoWalkEnabled", autoWalkEnabled);
         setBool(p, "lockSlotsEnabled", lockSlotsEnabled);
         setInt(p, "lockedSlotsMask", lockedSlotsMask);
 
     }
 
     public static void load() {
-        if (!Files.exists(CONFIG_PATH)) {
+        Path source = Files.exists(CONFIG_PATH) ? CONFIG_PATH : CONFIG_PATH.resolveSibling("vvvarioustweaks.properties");
+        if (!Files.exists(source)) {
             return;
         }
         Properties p = new Properties();
-        try (InputStream in = Files.newInputStream(CONFIG_PATH)) {
+        try (InputStream in = Files.newInputStream(source)) {
             p.load(in);
-            guiAccentIndex = clamp(getInt(p, "guiAccentIndex", 0), 0, GUI_ACCENT_COLORS.length - 1);
-            guiScalePercent = clamp(getInt(p, "guiScalePercent", 100), 50, 100);
-            guiLayoutSaved = getBool(p, "guiLayoutSaved", false);
-            activeProfileName = p.getProperty("activeProfileName", "").trim();
-            for (int i = 0; i < GUI_COL_COUNT; i++) {
-                guiColX[i] = getInt(p, "guiColX_" + i, 0);
-                guiColY[i] = getInt(p, "guiColY_" + i, 34);
-                guiColCollapsed[i] = getBool(p, "guiColCol_" + i, false);
-            }
-
+            activeProfileName = source.equals(CONFIG_PATH) ? p.getProperty("activeProfileName", "").trim() : "";
             FRIENDS.clear();
             String friendsRaw = p.getProperty("friends", "");
             if (!friendsRaw.isBlank()) {
@@ -1699,16 +1423,7 @@ public final class ModConfig {
 
     public static void save() {
         Properties p = new Properties();
-        setInt(p, "guiAccentIndex", guiAccentIndex);
-        setInt(p, "guiScalePercent", clamp(guiScalePercent, 50, 100));
-        setBool(p, "guiLayoutSaved", guiLayoutSaved);
         p.setProperty("activeProfileName", activeProfileName == null ? "" : activeProfileName);
-        for (int i = 0; i < GUI_COL_COUNT; i++) {
-            setInt(p, "guiColX_" + i, guiColX[i]);
-            setInt(p, "guiColY_" + i, guiColY[i]);
-            setBool(p, "guiColCol_" + i, guiColCollapsed[i]);
-        }
-
         p.setProperty("friends", String.join(",", FRIENDS));
         writeFeatureSettings(p);
 
@@ -1724,7 +1439,7 @@ public final class ModConfig {
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
             try (OutputStream out = Files.newOutputStream(CONFIG_PATH)) {
-                p.store(out, "VVVariousTweaks 4.7.23 Config");
+                p.store(out, "VVVariousTweaks migration config");
             }
         } catch (IOException ignored) {
         }

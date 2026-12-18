@@ -15,7 +15,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.lavaelytraunfix.core.SetbackTracker;
 
-import java.util.Locale;
 
 /**
  * Strider/Pig Fly (чистая стабильная база 4.7.9 под GrimAC 2.3.75 / Minecraft 26.3):
@@ -35,8 +34,6 @@ public final class StriderPigFly {
     private static int dummyTicksSent = 0;
     private static volatile boolean suppressNextVehicleMove = false;
     private static boolean controllingVehicle = false;
-    private static boolean missingRequiredStick = false;
-    private static boolean ridingStrider = false;
     private static double trackedVelY = 0.0;
     private static int airborneTicks = 0;
     private static int setbackPauseTicks = 0;
@@ -51,8 +48,6 @@ public final class StriderPigFly {
         dummyTicksSent = 0;
         suppressNextVehicleMove = false;
         controllingVehicle = false;
-        missingRequiredStick = false;
-        ridingStrider = false;
         trackedVelY = 0.0;
         airborneTicks = 0;
         setbackPauseTicks = 0;
@@ -71,24 +66,6 @@ public final class StriderPigFly {
         return ModConfig.striderPigFlyEnabled && controllingVehicle;
     }
 
-    public static boolean isHudVisible() {
-        return ModConfig.striderPigFlyEnabled && (controllingVehicle || missingRequiredStick || mountWarmupTicks > 0);
-    }
-
-    public static String getHudStatusLine() {
-        String mob = ridingStrider ? "STRIDER" : "PIG";
-        if (missingRequiredStick) {
-            String need = ridingStrider ? "удочку с искаж. грибом" : "удочку с морковью";
-            return "§e§l[" + mob + "-FLY] §fВозьмите " + need + "!";
-        }
-        if (mountWarmupTicks > 0) {
-            return "§7§l[" + mob + "-FLY] §fСинхронизация...";
-        }
-        if (trackedVelY > 0.185 && ModConfig.striderFlyClimb) {
-            return String.format(Locale.US, "§d§l[%s-FLY] §aClimb §7(vy=%.2f)", mob, trackedVelY);
-        }
-        return "§d§l[" + mob + "-FLY] §fHover §7(±" + ModConfig.clamp(ModConfig.striderFlyStepHundredths, 15, 43) + "см)";
-    }
 
     public static void onServerVehicleTeleport() {
         anchorPos = null;
@@ -117,7 +94,6 @@ public final class StriderPigFly {
 
     public static void tick(LocalPlayer player, boolean jumpDown) {
         controllingVehicle = false;
-        missingRequiredStick = false;
         suppressNextVehicleMove = false;
 
         if (!ModConfig.striderPigFlyEnabled
@@ -141,14 +117,13 @@ public final class StriderPigFly {
         }
 
         String path = BuiltInRegistries.ENTITY_TYPE.getKey(vehicle.getType()).getPath();
-        ridingStrider = "strider".equals(path);
+        boolean ridingStrider = "strider".equals(path);
         Item requiredStick = ridingStrider ? Items.WARPED_FUNGUS_ON_A_STICK : Items.CARROT_ON_A_STICK;
         boolean holdingStick = player.getMainHandItem().is(requiredStick)
                 || player.getOffhandItem().is(requiredStick);
 
         // GrimAC VehicleC + ванильный сервер требуют удочку в руке
         if (!holdingStick || vehicle.getControllingPassenger() != player) {
-            missingRequiredStick = true;
             hadRequiredStick = false;
             anchorPos = null;
             dummyTicksSent = 0;
